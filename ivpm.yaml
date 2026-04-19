@@ -1,0 +1,9 @@
+
+package:
+  name: opensta-bin
+
+  dep-sets:
+  - name: default-dev
+    deps:
+    - name: opensta
+      url: 

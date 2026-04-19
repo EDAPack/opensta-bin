@@ -1,0 +1,66 @@
+name: CI
+on:
+  push:
+  workflow_dispatch:
+  schedule:
+    # Every Sunday at 12PM UTC
+    - cron: "0 12 * * 0"
+
+jobs:
+    build-linux-x86_64:
+        runs-on: 'ubuntu-latest'
+        strategy:
+          matrix:
+            image: [manylinux_2_34_x86_64]
+        steps:
+            - uses: actions/checkout@v4
+            - name: build
+              env:
+                BUILD_NUM: ${{ github.run_id }}
+                image: ${{ matrix.image }}
+                opensta_version: "3.1.0"
+              run: >
+                docker run --rm
+                --volume "$(pwd):/io"
+                --env BUILD_NUM
+                --env opensta_version
+                --env image
+                --workdir /io
+                quay.io/pypa/${{ matrix.image }}
+                /io/scripts/build.sh
+            - name: upload artifact
+              uses: actions/upload-artifact@v4
+              with:
+                name: "opensta-${{ matrix.image }}"
+                path: "release/opensta-${{ matrix.image }}-*.tar.gz"
+                if-no-files-found: error
+                retention-days: 7
+
+    publish:
+        runs-on: 'ubuntu-latest'
+        needs:
+        - build-linux-x86_64
+        permissions:
+            contents: write
+        steps:
+        - name: Download build artifacts
+          uses: actions/download-artifact@v4
+          with:
+            pattern: "opensta-*"
+            path: release
+            merge-multiple: true
+
+        - name: Create Release
+          uses: softprops/action-gh-release@v2
+          with:
+            tag_name: "v3.1.0.${{ github.run_id }}"
+            name: "Release v3.1.0.${{ github.run_id }}"
+            body: |
+              OpenSTA binary build
+              OpenSTA version: 3.1.0
+              Built from: https://github.com/parallaxsw/OpenSTA
+            draft: false
+            prerelease: true
+            files: |
+              release/**/*.tar.gz
+            fail_on_unmatched_files: true
