@@ -56,9 +56,11 @@ mkdir -p ${CUDD_PREFIX}
 
 cd ${root}/build
 echo "Downloading cudd-3.0.0..."
-wget -q --tries=3 \
-    "https://github.com/davidkebo/cudd/raw/main/cudd_versions/cudd-3.0.0.tar.gz" \
+# Release asset, not a path on a branch: the branch copy was removed upstream.
+wget -nv --tries=3 \
+    "https://github.com/davidkebo/cudd/releases/download/v3.0.0/cudd-3.0.0.tar.gz" \
     -O cudd-3.0.0.tar.gz
+echo "b8e966b4562c96a03e7fbea239729587d7b395d53cadcc39a7203b49cf7eeb69  cudd-3.0.0.tar.gz" | sha256sum -c -
 tar xf cudd-3.0.0.tar.gz
 rm cudd-3.0.0.tar.gz
 
